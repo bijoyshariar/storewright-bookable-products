@@ -30,6 +30,19 @@ class BookingPro_Product {
 		$time_end        = get_post_meta( $product_id, '_bookingpro_time_end', true );
 		$max_bookings    = get_post_meta( $product_id, '_bookingpro_max_bookings', true );
 		$lead_time       = get_post_meta( $product_id, '_bookingpro_lead_time', true );
+		$max_advance     = get_post_meta( $product_id, '_bookingpro_max_advance', true );
+		$disabled_dates  = get_post_meta( $product_id, '_bookingpro_disabled_dates', true );
+		$price_rules     = get_post_meta( $product_id, '_bookingpro_price_rules', true );
+
+		if ( ! is_array( $disabled_dates ) ) {
+			$disabled_dates = array();
+		}
+		if ( ! is_array( $price_rules ) ) {
+			$price_rules = array();
+		}
+		if ( '' === $max_advance ) {
+			$max_advance = 0;
+		}
 
 		if ( ! is_array( $available_days ) ) {
 			$available_days = array();
@@ -123,8 +136,10 @@ class BookingPro_Product {
 					woocommerce_wp_text_input( array(
 						'id'                => '_bookingpro_max_bookings',
 						'label'             => __( 'Max Bookings Per Slot', 'bookingpro' ),
+						'description'       => __( 'Set 0 for unlimited bookings per slot.', 'bookingpro' ),
+						'desc_tip'          => true,
 						'type'              => 'number',
-						'custom_attributes' => array( 'min' => '1', 'step' => '1' ),
+						'custom_attributes' => array( 'min' => '0', 'step' => '1' ),
 						'value'             => $max_bookings,
 					) );
 
@@ -137,10 +152,123 @@ class BookingPro_Product {
 						'custom_attributes' => array( 'min' => '0', 'step' => '1' ),
 						'value'             => $lead_time,
 					) );
+
+					woocommerce_wp_text_input( array(
+						'id'                => '_bookingpro_max_advance',
+						'label'             => __( 'Booking Window (days)', 'bookingpro' ),
+						'description'       => __( 'Maximum number of days in advance a booking can be made. Set 0 for no limit.', 'bookingpro' ),
+						'desc_tip'          => true,
+						'type'              => 'number',
+						'custom_attributes' => array( 'min' => '0', 'step' => '1' ),
+						'value'             => $max_advance,
+					) );
+
+					$this->render_rules_table(
+						'_bookingpro_disabled_dates',
+						__( 'Disabled Dates', 'bookingpro' ),
+						__( 'Block specific weekdays, dates or date ranges from being booked.', 'bookingpro' ),
+						$disabled_dates,
+						false
+					);
+
+					$this->render_rules_table(
+						'_bookingpro_price_rules',
+						__( 'Price Rules', 'bookingpro' ),
+						__( 'Override the product price for bookings on matching weekdays, dates or date ranges. Most specific rule wins (date, then range, then weekday).', 'bookingpro' ),
+						$price_rules,
+						true
+					);
 					?>
 				</div>
 			</div>
 		</div>
+		<?php
+	}
+
+	private function render_rules_table( $meta_key, $title, $description, $rules, $with_price ) {
+		$days = array(
+			'mon' => __( 'Monday', 'bookingpro' ),
+			'tue' => __( 'Tuesday', 'bookingpro' ),
+			'wed' => __( 'Wednesday', 'bookingpro' ),
+			'thu' => __( 'Thursday', 'bookingpro' ),
+			'fri' => __( 'Friday', 'bookingpro' ),
+			'sat' => __( 'Saturday', 'bookingpro' ),
+			'sun' => __( 'Sunday', 'bookingpro' ),
+		);
+		?>
+		<div class="bookingpro-rules-wrap" data-meta-key="<?php echo esc_attr( $meta_key ); ?>" data-with-price="<?php echo $with_price ? '1' : '0'; ?>">
+			<p class="form-field">
+				<label><?php echo esc_html( $title ); ?></label>
+				<span class="description"><?php echo esc_html( $description ); ?></span>
+			</p>
+			<table class="widefat bookingpro-rules-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Type', 'bookingpro' ); ?></th>
+						<th><?php esc_html_e( 'Value', 'bookingpro' ); ?></th>
+						<th><?php esc_html_e( 'Repeat yearly', 'bookingpro' ); ?></th>
+						<?php if ( $with_price ) : ?>
+							<th><?php esc_html_e( 'Price', 'bookingpro' ); ?></th>
+						<?php endif; ?>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody class="bookingpro-rules-rows">
+					<?php foreach ( array_values( $rules ) as $i => $rule ) : ?>
+						<?php $this->render_rule_row( $meta_key, $i, $rule, $with_price, $days ); ?>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+			<p>
+				<button type="button" class="button bookingpro-add-rule"><?php esc_html_e( 'Add rule', 'bookingpro' ); ?></button>
+			</p>
+			<script type="text/template" class="bookingpro-rule-template">
+				<?php $this->render_rule_row( $meta_key, '__i__', array( 'type' => 'day' ), $with_price, $days ); ?>
+			</script>
+		</div>
+		<?php
+	}
+
+	private function render_rule_row( $meta_key, $i, $rule, $with_price, $days ) {
+		$type      = isset( $rule['type'] ) ? $rule['type'] : 'day';
+		$day       = isset( $rule['day'] ) ? $rule['day'] : 'mon';
+		$from      = isset( $rule['from'] ) ? $rule['from'] : '';
+		$to        = isset( $rule['to'] ) ? $rule['to'] : '';
+		$repeat    = isset( $rule['repeat'] ) ? $rule['repeat'] : 'no';
+		$price     = isset( $rule['price'] ) ? $rule['price'] : '';
+		$name_base = $meta_key . '[' . $i . ']';
+		?>
+		<tr class="bookingpro-rule-row">
+			<td>
+				<select name="<?php echo esc_attr( $name_base ); ?>[type]" class="bookingpro-rule-type">
+					<option value="day" <?php selected( $type, 'day' ); ?>><?php esc_html_e( 'Weekday', 'bookingpro' ); ?></option>
+					<option value="date" <?php selected( $type, 'date' ); ?>><?php esc_html_e( 'Date', 'bookingpro' ); ?></option>
+					<option value="daterange" <?php selected( $type, 'daterange' ); ?>><?php esc_html_e( 'Date range', 'bookingpro' ); ?></option>
+				</select>
+			</td>
+			<td>
+				<select name="<?php echo esc_attr( $name_base ); ?>[day]" class="bookingpro-rule-day" style="<?php echo 'day' !== $type ? 'display:none;' : ''; ?>">
+					<?php foreach ( $days as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $day, $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<input type="date" name="<?php echo esc_attr( $name_base ); ?>[from]" class="bookingpro-rule-from" value="<?php echo esc_attr( $from ); ?>" style="<?php echo 'day' === $type ? 'display:none;' : ''; ?>">
+				<input type="date" name="<?php echo esc_attr( $name_base ); ?>[to]" class="bookingpro-rule-to" value="<?php echo esc_attr( $to ); ?>" style="<?php echo 'daterange' !== $type ? 'display:none;' : ''; ?>">
+			</td>
+			<td>
+				<label class="bookingpro-rule-repeat-label" style="<?php echo 'day' === $type ? 'display:none;' : ''; ?>">
+					<input type="checkbox" name="<?php echo esc_attr( $name_base ); ?>[repeat]" value="yes" <?php checked( $repeat, 'yes' ); ?>>
+				</label>
+			</td>
+			<?php if ( $with_price ) : ?>
+				<td>
+					<input type="text" name="<?php echo esc_attr( $name_base ); ?>[price]" class="wc_input_price bookingpro-rule-price" value="<?php echo esc_attr( wc_format_localized_price( $price ) ); ?>" placeholder="<?php echo esc_attr( get_woocommerce_currency_symbol() ); ?>">
+				</td>
+			<?php endif; ?>
+			<td>
+				<button type="button" class="button bookingpro-remove-rule">&times;</button>
+			</td>
+		</tr>
 		<?php
 	}
 
@@ -187,14 +315,26 @@ class BookingPro_Product {
 		$max_bookings = isset( $_POST['_bookingpro_max_bookings'] )
 			? absint( $_POST['_bookingpro_max_bookings'] )
 			: 1;
-		if ( $max_bookings < 1 ) {
-			$max_bookings = 1;
-		}
 		update_post_meta( $product_id, '_bookingpro_max_bookings', $max_bookings );
 
 		$lead_time = isset( $_POST['_bookingpro_lead_time'] )
 			? absint( $_POST['_bookingpro_lead_time'] )
 			: 0;
 		update_post_meta( $product_id, '_bookingpro_lead_time', $lead_time );
+
+		$max_advance = isset( $_POST['_bookingpro_max_advance'] )
+			? absint( $_POST['_bookingpro_max_advance'] )
+			: 0;
+		update_post_meta( $product_id, '_bookingpro_max_advance', $max_advance );
+
+		$disabled_dates = isset( $_POST['_bookingpro_disabled_dates'] ) && is_array( $_POST['_bookingpro_disabled_dates'] )
+			? bookingpro_sanitize_date_rules( $_POST['_bookingpro_disabled_dates'], false )
+			: array();
+		update_post_meta( $product_id, '_bookingpro_disabled_dates', $disabled_dates );
+
+		$price_rules = isset( $_POST['_bookingpro_price_rules'] ) && is_array( $_POST['_bookingpro_price_rules'] )
+			? bookingpro_sanitize_date_rules( $_POST['_bookingpro_price_rules'], true )
+			: array();
+		update_post_meta( $product_id, '_bookingpro_price_rules', $price_rules );
 	}
 }

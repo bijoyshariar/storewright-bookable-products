@@ -127,16 +127,17 @@ class BookingPro_Admin {
 	private function get_bookings( $page = 1, $status = '' ) {
 		global $wpdb;
 
-		$offset = ( $page - 1 ) * $this->per_page;
+		$offset     = ( $page - 1 ) * $this->per_page;
+		$orders_sql = bookingpro_orders_sql_parts();
 
 		$status_clause = '';
 		$params = array();
 
 		if ( $status ) {
-			$status_clause = 'AND p.post_status = %s';
+			$status_clause = "AND {$orders_sql['status_column']} = %s";
 			$params[] = $status;
 		} else {
-			$status_clause = "AND p.post_status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled')";
+			$status_clause = "AND {$orders_sql['status_column']} IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled')";
 		}
 
 		$params[] = $this->per_page;
@@ -147,7 +148,7 @@ class BookingPro_Admin {
 				oim_date.meta_value AS booking_date,
 				oim_time.meta_value AS booking_time,
 				oim_product.meta_value AS product_id,
-				p.post_status AS order_status
+				{$orders_sql['status_column']} AS order_status
 			FROM {$wpdb->prefix}woocommerce_order_items AS oi
 			INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS oim_date
 				ON oi.order_item_id = oim_date.order_item_id AND oim_date.meta_key = '_bookingpro_date'
@@ -155,8 +156,7 @@ class BookingPro_Admin {
 				ON oi.order_item_id = oim_time.order_item_id AND oim_time.meta_key = '_bookingpro_time'
 			LEFT JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS oim_product
 				ON oi.order_item_id = oim_product.order_item_id AND oim_product.meta_key = '_product_id'
-			INNER JOIN {$wpdb->posts} AS p
-				ON p.ID = oi.order_id
+			{$orders_sql['join']}
 			WHERE oi.order_item_type = 'line_item'
 				{$status_clause}
 			ORDER BY oim_date.meta_value DESC, oim_time.meta_value ASC
@@ -192,22 +192,23 @@ class BookingPro_Admin {
 	private function get_bookings_count( $status = '' ) {
 		global $wpdb;
 
+		$orders_sql = bookingpro_orders_sql_parts();
+
 		$status_clause = '';
 		$params = array();
 
 		if ( $status ) {
-			$status_clause = 'AND p.post_status = %s';
+			$status_clause = "AND {$orders_sql['status_column']} = %s";
 			$params[] = $status;
 		} else {
-			$status_clause = "AND p.post_status IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled')";
+			$status_clause = "AND {$orders_sql['status_column']} IN ('wc-pending','wc-processing','wc-on-hold','wc-completed','wc-cancelled')";
 		}
 
 		$query = "SELECT COUNT(DISTINCT oi.order_item_id)
 			FROM {$wpdb->prefix}woocommerce_order_items AS oi
 			INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS oim_date
 				ON oi.order_item_id = oim_date.order_item_id AND oim_date.meta_key = '_bookingpro_date'
-			INNER JOIN {$wpdb->posts} AS p
-				ON p.ID = oi.order_id
+			{$orders_sql['join']}
 			WHERE oi.order_item_type = 'line_item'
 				{$status_clause}";
 

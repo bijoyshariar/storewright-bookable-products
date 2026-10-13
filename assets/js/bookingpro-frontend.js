@@ -14,7 +14,9 @@
 
 	if (!dateInput || !form) return;
 
-	var isFullDay = !slotsSection;
+	var isFullDay  = !slotsSection;
+	var dateStatus = document.getElementById('bookingpro-date-status');
+	var submitBtn  = form ? form.querySelector('.single_add_to_cart_button') : null;
 
 	dateInput.addEventListener('change', function () {
 		var date = this.value;
@@ -24,7 +26,11 @@
 			var dayOfWeek = new Date(date + 'T12:00:00').getDay();
 			if (disabledDays.indexOf(dayOfWeek) !== -1) {
 				clearSlots();
-				showMessage(bookingpro_params.i18n.no_slots, 'no-slots');
+				if (isFullDay) {
+					setDateStatus(bookingpro_params.i18n.date_unavailable, false);
+				} else {
+					showMessage(bookingpro_params.i18n.no_slots, 'no-slots');
+				}
 				this.value = '';
 				return;
 			}
@@ -32,11 +38,68 @@
 
 		if (isFullDay) {
 			timeInput.value = 'full-day';
+			checkDate(date);
 			return;
 		}
 
 		loadSlots(date);
 	});
+
+	function checkDate(date) {
+		setDateStatus(bookingpro_params.i18n.loading, true);
+
+		var data = new FormData();
+		data.append('action', 'bookingpro_check_date');
+		data.append('nonce', bookingpro_params.nonce);
+		data.append('product_id', productId);
+		data.append('date', date);
+
+		fetch(bookingpro_params.ajax_url, {
+			method: 'POST',
+			body: data,
+			credentials: 'same-origin'
+		})
+		.then(function (response) { return response.json(); })
+		.then(function (result) {
+			if (!result.success) {
+				setDateStatus((result.data && result.data.message) || bookingpro_params.i18n.error, false);
+				return;
+			}
+
+			if (!result.data.available) {
+				setDateStatus(bookingpro_params.i18n.date_unavailable, false);
+				return;
+			}
+
+			var text = bookingpro_params.i18n.date_available;
+			if (result.data.remaining !== '' && typeof result.data.remaining !== 'undefined') {
+				text += ' (' + bookingpro_params.i18n.remaining.replace('%d', result.data.remaining) + ')';
+			}
+			setDateStatus(text, true, result.data.price_html);
+		})
+		.catch(function () {
+			setDateStatus(bookingpro_params.i18n.error, false);
+		});
+	}
+
+	function setDateStatus(text, available, priceHtml) {
+		if (!dateStatus) return;
+		dateStatus.style.display = '';
+		dateStatus.className = 'bookingpro-date-status ' + (available ? 'is-available' : 'is-unavailable');
+		dateStatus.textContent = text;
+
+		if (priceHtml) {
+			var priceSpan = document.createElement('span');
+			priceSpan.className = 'bookingpro-date-price';
+			priceSpan.innerHTML = ' ' + priceHtml;
+			dateStatus.appendChild(priceSpan);
+		}
+
+		if (submitBtn && isFullDay) {
+			submitBtn.disabled = !available;
+			submitBtn.classList.toggle('disabled', !available);
+		}
+	}
 
 	if (form) {
 		form.addEventListener('submit', function (e) {

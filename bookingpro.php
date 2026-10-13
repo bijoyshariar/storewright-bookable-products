@@ -3,7 +3,7 @@
  * Plugin Name: BookingPro
  * Plugin URI: https://github.com/bijoyshariar/bookingpro
  * Description: Turn WooCommerce products into bookable products with date and time slot selection.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Shariar AL-Amin Bijoy
  * Author URI: https://github.com/bijoyshariar
  * License: GPLv3
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BOOKINGPRO_VERSION', '1.0.0' );
+define( 'BOOKINGPRO_VERSION', '1.1.0' );
 define( 'BOOKINGPRO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOOKINGPRO_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'BOOKINGPRO_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -51,15 +51,18 @@ function bookingpro_init() {
 		return;
 	}
 
+	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/bookingpro-functions.php';
 	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/class-bookingpro-product.php';
 	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/class-bookingpro-availability.php';
 	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/class-bookingpro-frontend.php';
 	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/class-bookingpro-admin.php';
+	require_once BOOKINGPRO_PLUGIN_DIR . 'includes/class-bookingpro-migrator.php';
 
 	new BookingPro_Product();
 	new BookingPro_Availability();
 	new BookingPro_Frontend();
 	new BookingPro_Admin();
+	new BookingPro_Migrator();
 }
 add_action( 'plugins_loaded', 'bookingpro_init' );
 
@@ -118,6 +121,9 @@ function bookingpro_enqueue_frontend_assets() {
 			'no_slots'         => __( 'No available time slots for this date.', 'bookingpro' ),
 			'error'            => __( 'Error loading time slots. Please try again.', 'bookingpro' ),
 			'fully_booked'     => __( 'Fully booked', 'bookingpro' ),
+			'date_available'   => __( 'This date is available.', 'bookingpro' ),
+			'date_unavailable' => __( 'This date is not available. Please choose another.', 'bookingpro' ),
+			'remaining'        => __( '%d remaining', 'bookingpro' ),
 		),
 	) );
 }
@@ -127,9 +133,10 @@ function bookingpro_enqueue_admin_assets( $hook ) {
 	$screen = get_current_screen();
 
 	$load_on = array( 'post.php', 'post-new.php' );
-	$is_bookings_page = isset( $_GET['page'] ) && 'bookingpro-bookings' === $_GET['page'];
+	$page    = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+	$is_bookingpro_page = in_array( $page, array( 'bookingpro-bookings', 'bookingpro-import' ), true );
 
-	if ( ! in_array( $hook, $load_on, true ) && ! $is_bookings_page ) {
+	if ( ! in_array( $hook, $load_on, true ) && ! $is_bookingpro_page ) {
 		return;
 	}
 

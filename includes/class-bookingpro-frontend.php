@@ -10,6 +10,32 @@ class BookingPro_Frontend {
 		add_filter( 'woocommerce_get_item_data', array( $this, 'display_cart_item_data' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'save_order_item_meta' ), 10, 4 );
 		add_filter( 'woocommerce_order_item_display_meta_key', array( $this, 'format_order_meta_key' ), 10, 3 );
+		add_action( 'woocommerce_before_calculate_totals', array( $this, 'apply_price_rules' ), 20 );
+	}
+
+	/**
+	 * Apply date-based price rules to booked cart items.
+	 */
+	public function apply_price_rules( $cart ) {
+		if ( ! $cart instanceof WC_Cart ) {
+			return;
+		}
+
+		foreach ( $cart->get_cart() as $cart_item ) {
+			if ( empty( $cart_item['bookingpro_date'] ) || empty( $cart_item['data'] ) ) {
+				continue;
+			}
+
+			$product_id = $cart_item['data']->get_id();
+			if ( 'yes' !== get_post_meta( $product_id, '_bookingpro_enabled', true ) ) {
+				continue;
+			}
+
+			$price = bookingpro_get_price_for_date( $product_id, $cart_item['bookingpro_date'] );
+			if ( null !== $price ) {
+				$cart_item['data']->set_price( $price );
+			}
+		}
 	}
 
 	public function render_booking_fields() {
@@ -24,6 +50,7 @@ class BookingPro_Frontend {
 		$duration       = get_post_meta( $product->get_id(), '_bookingpro_duration', true );
 
 		$min_date = wp_date( 'Y-m-d', strtotime( '+' . $lead_time . ' days' ) );
+		$max_date = bookingpro_get_max_date( $product->get_id() );
 
 		$disabled_days_js = '[]';
 		if ( is_array( $available_days ) && ! empty( $available_days ) ) {
@@ -52,8 +79,11 @@ class BookingPro_Frontend {
 					id="bookingpro-date"
 					name="bookingpro_date"
 					min="<?php echo esc_attr( $min_date ); ?>"
+					<?php if ( '' !== $max_date ) : ?>max="<?php echo esc_attr( $max_date ); ?>"<?php endif; ?>
 					required>
 			</div>
+
+			<div class="bookingpro-date-status" id="bookingpro-date-status" style="display:none;"></div>
 
 			<?php if ( 'fullday' !== $duration ) : ?>
 			<div class="bookingpro-field bookingpro-slots-section" style="display:none;">
@@ -98,7 +128,30 @@ class BookingPro_Frontend {
 		}
 
 		$availability = new BookingPro_Availability();
-		if ( ! $availability->is_slot_available( $product_id, $date, $time ) ) {
+
+		$valid_date = $availability->validate_booking_date( $product_id, $date );
+		if ( is_wp_error( $valid_date ) ) {
+			wc_add_notice( $valid_date->get_error_message(), 'error' );
+			return false;
+		}
+
+		$duration = get_post_meta( $product_id, '_bookingpro_duration', true );
+		if ( 'fullday' === $duration ) {
+			if ( 'full-day' !== $time ) {
+				wc_add_notice( __( 'Invalid time slot.', 'bookingpro' ), 'error' );
+				return false;
+			}
+		} else {
+			// The submitted time must be one of the product's generated slots.
+			$slots      = $availability->get_time_slots( $product_id, $date );
+			$slot_times = wp_list_pluck( $slots, 'time' );
+			if ( ! in_array( $time, $slot_times, true ) ) {
+				wc_add_notice( __( 'Invalid time slot.', 'bookingpro' ), 'error' );
+				return false;
+			}
+		}
+
+		if ( ! $availability->is_slot_available( $product_id, $date, $time, $quantity ) ) {
 			wc_add_notice( __( 'This time slot is no longer available. Please choose another.', 'bookingpro' ), 'error' );
 			return false;
 		}

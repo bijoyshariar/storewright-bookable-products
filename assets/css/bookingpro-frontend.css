@@ -138,3 +138,27 @@
 		font-size: 0.8em;
 	}
 }
+
+/* Date availability status (full-day products) */
+.bookingpro-date-status {
+	margin: 10px 0;
+	padding: 10px 14px;
+	border-radius: 4px;
+	font-size: 0.95em;
+}
+
+.bookingpro-date-status.is-available {
+	background: #edfaef;
+	color: #1a7a2e;
+	border: 1px solid #b6e2bf;
+}
+
+.bookingpro-date-status.is-unavailable {
+	background: #fdeeee;
+	color: #b32d2e;
+	border: 1px solid #f0b8b8;
+}
+
+.bookingpro-date-price {
+	font-weight: 600;
+}

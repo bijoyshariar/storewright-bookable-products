@@ -86,3 +86,33 @@
 	border-radius: 4px;
 	color: #646970;
 }
+
+/* Rule tables (disabled dates / price rules) */
+.bookingpro-rules-wrap {
+	margin: 12px;
+	padding: 0;
+}
+
+.bookingpro-rules-table {
+	max-width: 720px;
+	margin: 4px 0 8px;
+}
+
+.bookingpro-rules-table th,
+.bookingpro-rules-table td {
+	padding: 6px 8px;
+	vertical-align: middle;
+}
+
+.bookingpro-rules-table input[type="date"],
+.bookingpro-rules-table select {
+	margin-right: 4px;
+}
+
+.bookingpro-rules-table .bookingpro-rule-price {
+	width: 90px;
+}
+
+.bookingpro-rule-template {
+	display: none;
+}

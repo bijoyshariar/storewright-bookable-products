@@ -1,0 +1,53 @@
+#woocommerce-product-data ul.wc-tabs li.swbook_options a::before {
+	content: "\f508";
+	font-family: dashicons;
+}
+
+.swbook-fields.swbook-is-off {
+	display: none;
+}
+
+.swbook-days {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.swbook-day {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	float: none !important;
+	width: auto !important;
+	margin: 0 !important;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.swbook-days-help {
+	display: block;
+	clear: both;
+	margin: 6px 0 0 !important;
+}
+
+.swbook-timezone-note {
+	color: #646970;
+}
+
+.swbook-admin .subsubsub {
+	margin-bottom: 12px;
+}
+
+.swbook-table .swbook-col-date,
+.swbook-table .swbook-col-slot {
+	width: 16%;
+}
+
+.swbook-table .swbook-col-places,
+.swbook-table .swbook-col-order {
+	width: 8%;
+}
+
+.swbook-table .swbook-col-status {
+	width: 14%;
+}

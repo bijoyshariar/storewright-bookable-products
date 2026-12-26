@@ -1,0 +1,91 @@
+.swbook-booking {
+	margin: 0 0 1.5em;
+	padding: 1.25em;
+	border: 1px solid #d5d9df;
+	border-radius: 6px;
+}
+
+.swbook-booking .swbook-field {
+	margin: 0 0 1em;
+}
+
+.swbook-booking label,
+.swbook-booking .swbook-label {
+	display: block;
+	margin-bottom: 0.4em;
+	font-weight: 600;
+}
+
+.swbook-booking input[type="date"] {
+	width: 100%;
+	max-width: 280px;
+	padding: 0.5em 0.7em;
+}
+
+.swbook-slots[hidden],
+.swbook-message[hidden] {
+	display: none;
+}
+
+.swbook-slots-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+}
+
+.swbook-booking .swbook-slot {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	padding: 0.5em 0.9em;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	background: #fff;
+	color: #1d2327;
+	font-size: 0.9em;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.swbook-booking .swbook-slot:hover,
+.swbook-booking .swbook-slot:focus-visible {
+	border-color: #1d2327;
+}
+
+.swbook-booking .swbook-slot.is-selected {
+	border-color: #1d2327;
+	background: #1d2327;
+	color: #fff;
+}
+
+.swbook-booking .swbook-slot.is-full {
+	border-color: #dcdcde;
+	background: #f6f7f7;
+	color: #8c8f94;
+	text-decoration: line-through;
+	cursor: not-allowed;
+}
+
+.swbook-slot-left {
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
+.swbook-message {
+	margin: 0;
+	font-size: 0.9em;
+}
+
+.swbook-message--error {
+	color: #b32d2e;
+}
+
+@media (max-width: 480px) {
+	.swbook-booking {
+		padding: 1em;
+	}
+
+	.swbook-booking input[type="date"] {
+		max-width: 100%;
+	}
+}

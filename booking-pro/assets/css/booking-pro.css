@@ -1,0 +1,52 @@
+.booking-pro-fields {
+    margin: 1em 0;
+    padding: 1em;
+    border: 1px solid #e2e4e7;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.booking-pro-fields label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.booking-pro-fields input.booking-pro-date {
+    width: 100%;
+    max-width: 240px;
+    margin-bottom: 12px;
+}
+
+.booking-pro-availability {
+    font-size: 14px;
+    color: #2f4f4f;
+    margin-top: 6px;
+}
+
+.booking-pro-low-stock a,
+.booking-pro-low-stock span {
+    background-color: #fff3cd !important;
+    color: #856404 !important;
+}
+
+.booking-pro-disabled a,
+.booking-pro-disabled span {
+    background-color: #f8d7da !important;
+    color: #721c24 !important;
+}
+
+.booking-pro-reports ul {
+    list-style: disc;
+    padding-left: 20px;
+}
+
+.booking-pro-calendar-view {
+    border: 1px solid #e2e4e7;
+    padding: 1em;
+    background: #f7f7f7;
+}
+
+.booking-pro-availability table {
+    width: 100%;
+}
